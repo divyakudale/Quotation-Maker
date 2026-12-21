@@ -49,7 +49,7 @@ IM 70 Sunfilm|IM 70 Rear|5000
 IM 70 Sunfilm|IM 70 Rear + 4W|17000
 IM 70 Sunfilm|IM 70 Full Car|24000,24500,25000,25500
 IM 70 Sunfilm|IM 70 Single Window|3000`;
-const IT=RAW.split("\n").map(l=>{const[c,n,p]=l.split("|");const sq=p[0]=="@";let a=(sq?p.slice(1):p).split(",").map(x=>x=="-"?null:+x);if(a.length==1)a=[a[0],a[0],a[0],a[0]];const q=/^(CR|IM) 70/.test(n)?(/Full Car/.test(n)?6:/4W/.test(n)?5:1):1;return{c,n,a,sq,q}});
+const IT=RAW.split("\n").map(l=>{const[c,n,p]=l.split("|");const sq=p[0]=="@";let a=(sq?p.slice(1):p).split(",").map(x=>x=="-"?null:+x);if(a.length==1)a=[a[0],a[0],a[0],a[0]];const q=/^(CR|IM) 70/.test(n)?(/Full Car/.test(n)?6:/4W/.test(n)?5:1):1;return{c,n,a,sq,q,pk:q>1}});
 const $=i=>document.getElementById(i),E=s=>String(s??"").replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 const today=()=>new Date().toISOString().slice(0,10);
 let S,saved=[],db=null,editing=null;
@@ -57,7 +57,7 @@ const blank=()=>({fmt:"classic",showTotal:true,showCust:true,showStore:true,offe
 S=blank();
 // ---- calc
 const money=n=>(+n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-const calc=(s)=>{const k=1+GST/100;let tot=0;const rows=s.lines.map(l=>{const unit=s.inc?l.rate:l.rate*k,wt=Math.round(l.qty*unit*(1-l.disc/100)*100)/100;tot+=wt;return{...l,base:unit/k,amt:wt/k,wt}});
+const calc=(s)=>{const k=1+GST/100;let tot=0;const rows=s.lines.map(l=>{const unit=s.inc?l.rate:l.rate*k,wt=Math.round((l.pkg?1:l.qty)*unit*(1-l.disc/100)*100)/100;tot+=wt;return{...l,base:unit/k,amt:wt/k,wt}});
 tot=Math.round(tot*100)/100;const tx=Math.round(tot/k*100)/100;return{rows,tx,gst:Math.round((tot-tx)*100)/100,tot,grand:Math.round(tot)}};
 const FEM=new Set("divya priya sneha pooja puja neha riya rani anjali kavita sunita anita sangeeta shweta swati smita sakshi komal ashwini pallavi rutuja rupali vaishnavi shruti shital sayali snehal archana madhuri meera mira seema geeta gita lata laxmi lakshmi sarita savita sonali sonal tejal trupti vidya vrushali yogita aarti arti pratiksha prerna kajal kiran jyoti jaya ketaki manisha mamta namrata nisha payal poonam radha rekha renuka roshni sana sara zoya fatima ayesha".split(" ")),MAL=new Set("aditya arya atharva krishna kishna surya shiva siva hari ravi rama raja harsha sai satya vishnu ganesha yash vijaya ajay sanjay vijay jay rahul prasad kiran? amit sumit".split(" "));
 function guess(n){const w=(n||"").trim().split(/\s+/)[0].toLowerCase();if(!w)return"Sir";if(FEM.has(w))return"Ma'am";if(MAL.has(w))return"Sir";return/(a|i|ee|ya)$/.test(w)?"Ma'am":"Sir"}
@@ -95,7 +95,7 @@ function pickInit(){const ps=$("ps"),pl=$("pl");ps.onfocus=ps.oninput=()=>{fillP
 const price=(i,s)=>IT[i].a[s];
 async function addItem(i){const x=IT[i];let qty=x.q,disc=0,sq=false;const p=price(i,S.seg);
  if(x.sq){disc=x.c.startsWith("PPF")?10:0;const r=await askQty(p,disc);if(!r)return;qty=r;sq=true}
- S.lines.push({idx:i,sq,name:x.n+(x.sq?"":" - "+SEG[S.seg]),qty,rate:p==null?"":p/x.q,disc});if(S.lines.length==1&&S.name)$("cc").classList.remove("open");render()}
+ S.lines.push({idx:i,sq,name:x.n+(x.sq?"":" - "+SEG[S.seg]),qty,rate:p==null?"":p,disc,pkg:x.pk});if(S.lines.length==1&&S.name)$("cc").classList.remove("open");render()}
 function askQty(p,disc){return new Promise(r=>{let m=1,pk=0;const u=p*(S.inc?1:1+GST/100)*(1-disc/100),r2=n=>Math.round(n*100)/100,amt=n=>r2(n*u);const o=document.createElement("div");o.className="ov";
  o.innerHTML=`<div class="md"><h3>Enter size or amount</h3><div class="row seg" style="margin-bottom:10px"><button id="m1" class="on">Sq ft</button><button id="m2">Amount (₹)</button></div><input id="mi" inputmode="decimal" placeholder="e.g. 175.9"><div class="mu" id="mp" style="margin-top:8px"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="mc">Cancel</button><button id="mo" class="p">Add</button></div></div>`;
  document.body.appendChild(o);const i=o.querySelector("#mi"),pv=o.querySelector("#mp");
@@ -109,7 +109,7 @@ function ask(t,ph,ok,im){return new Promise(r=>{const o=document.createElement("
 function toast(m){const t=document.createElement("div");t.className="ts";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
 $("cust").onclick=async()=>{const n=await ask("Item description","e.g. Headlight restoration","Add");if(n){S.lines.push({idx:-1,base:n,name:n+" - "+SEG[S.seg],qty:1,rate:"",disc:0});render()}};
 $("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.seg=+b.dataset.s;
- S.lines.forEach(l=>{if(l.idx>=0&&!IT[l.idx].sq){{const p=price(l.idx,S.seg);l.rate=p==null?"":p/IT[l.idx].q}l.name=IT[l.idx].n+" - "+SEG[S.seg]}});S.lines.forEach(l=>{if(l.idx<0&&l.base)l.name=l.base+" - "+SEG[S.seg]});render()};
+ S.lines.forEach(l=>{if(l.idx>=0&&!IT[l.idx].sq){{const p=price(l.idx,S.seg);l.rate=p==null?"":p}l.name=IT[l.idx].n+" - "+SEG[S.seg]}});S.lines.forEach(l=>{if(l.idx<0&&l.base)l.name=l.base+" - "+SEG[S.seg]});render()};
 $("lines").onchange=e=>{const t=e.target;if(t.dataset.k){S.lines[+t.dataset.i][t.dataset.k]=t.value===""?"":+t.value;render()}};
 $("lines").onclick=e=>{const b=e.target.closest("[data-d]");if(b){S.lines.splice(+b.dataset.d,1);render()}};
 ["name","phone","addr","model","reg","date","offer","remarks"].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;sums()});
@@ -162,7 +162,7 @@ function drawClassic(q){
  const blk=(x,t,rows)=>{d.setFont("helvetica","bold");d.setFontSize(9);d.setTextColor(...RED);d.text(t,x,64);let y=71;rows.filter(r=>r[1]).forEach(r=>{if(r[0]){d.setFont("helvetica","normal");d.setFontSize(9.5);d.setTextColor(...MU);d.text(r[0],x,y)}
   const by=r[0]?y+5.6:y+1;d.setFont("helvetica","bold");d.setFontSize(12.5);d.setTextColor(...INK);const ln=d.splitTextToSize(String(r[1]),80);d.text(ln,x,by);y=by+5.6*(ln.length-1)+7});return y};
  const y1=blk(L,"CUSTOMER NAME",[["",q.name?full(q):"-"],["Phone",q.phone],["Address",q.addr]]),y2=blk(112,"VEHICLE/MODEL",[["",q.model||"-"],["Registration no.",q.reg]]);
- const rows=c.rows.map((l,i)=>{const unit=q.inc?l.rate:l.rate*k;return[String(i+1),l.name,l.sq?(+(+l.qty).toFixed(2))+" sq ft":l.qty,fi(unit),+l.disc?(+l.disc)+"%":"-",fi(l.qty*unit),fi(l.wt)]});
+ const rows=c.rows.map((l,i)=>{const unit=q.inc?l.rate:l.rate*k;return[String(i+1),l.name,l.sq?(+(+l.qty).toFixed(2))+" sq ft":l.qty,fi(unit),+l.disc?(+l.disc)+"%":"-",fi((l.pkg?1:l.qty)*unit),fi(l.wt)]});
  d.autoTable({startY:Math.max(y1,y2,80)+2,margin:{left:L,right:210-R},theme:"plain",styles:{font:"helvetica",fontSize:10,textColor:INK,cellPadding:{top:4.2,bottom:4.2,left:2.5,right:2.5},lineColor:[230,225,217],lineWidth:{bottom:.2}},
   headStyles:{fillColor:INK,textColor:255,fontSize:9.5,fontStyle:"bold",lineWidth:0},alternateRowStyles:{fillColor:[250,248,244]},
   head:[["#","Description","Qty","Rate (Rs.)","Disc.","Amount (Rs.)","Amount after discount (Rs.)"]],body:rows,

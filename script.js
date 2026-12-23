@@ -1,3 +1,6 @@
+const STAMP="data:image/png;base64,iVBORw0KGgo...";   
+const LOGO="data:image/png;base64,iVBORw0KGgo...";    
+const CARI=`<svg width="18" ...   
 const CARI=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18" r=".8"/><circle cx="16.5" cy="18" r=".8"/></svg>`;
 const SEG=["Small","Medium","Large","X-Large"],GST=18;
 const RAW=`Interior|Int - Premium|2100,2800,3500,4200
